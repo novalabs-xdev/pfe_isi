@@ -322,14 +322,21 @@ async function loadSession() {
     document.getElementById("user-role").textContent = state.user.role;
 
     const isAdmin = state.user.role === "ADMIN";
-    const isStaffOrAdmin = isAdmin || state.user.role === "STAFF";
+    const isStaff = state.user.role === "STAFF";
+    const isStaffOrAdmin = isAdmin || isStaff;
+    const isStudent = state.user.role === "STUDENT";
+    const canSupervise = Boolean(state.user.staff_profile?.can_supervise);
+    const canBeJuror = Boolean(state.user.staff_profile?.can_be_juror);
 
+    document.getElementById("open-project-modal").classList.toggle("hidden", !(isAdmin || isStudent));
     document.getElementById("open-topic-modal").classList.toggle("hidden", !isStaffOrAdmin);
     document.getElementById("nav-staff").classList.toggle("hidden", !isStaffOrAdmin);
     document.getElementById("nav-students").classList.toggle("hidden", !isStaffOrAdmin);
+    document.getElementById("nav-supervision").classList.toggle("hidden", isStaff && !canSupervise);
+    document.getElementById("nav-defenses").classList.toggle("hidden", isStaff && !canSupervise && !canBeJuror);
     document.getElementById("open-staff-modal").classList.toggle("hidden", !isAdmin);
     document.getElementById("open-student-modal").classList.toggle("hidden", !isAdmin);
-    document.getElementById("open-defense-modal").classList.toggle("hidden", !isStaffOrAdmin);
+    document.getElementById("open-defense-modal").classList.toggle("hidden", !(isAdmin || canSupervise));
     document.getElementById("nav-settings").classList.toggle("hidden", !isAdmin);
 
     document.getElementById("kpi-projects").textContent = String(dashboard.kpis.projects);
