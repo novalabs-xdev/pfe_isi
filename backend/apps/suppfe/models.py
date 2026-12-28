@@ -1,0 +1,31 @@
+from apps.suppfe.persistence.models import (
+    Defense,
+    DefenseJury,
+    Deliverable,
+    Evaluation,
+    Message,
+    PlatformSettings,
+    Project,
+    ProjectMember,
+    StaffProfile,
+    StudentProfile,
+    SupervisionRequest,
+    Topic,
+    User,
+)
+
+__all__ = [
+    "Defense",
+    "DefenseJury",
+    "Deliverable",
+    "Evaluation",
+    "Message",
+    "PlatformSettings",
+    "Project",
+    "ProjectMember",
+    "StaffProfile",
+    "StudentProfile",
+    "SupervisionRequest",
+    "Topic",
+    "User",
+]

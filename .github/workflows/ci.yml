@@ -1,0 +1,42 @@
+name: CI — SupPFE
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend-and-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Django system check & migrations check
+        working-directory: backend
+        env:
+          DJANGO_DEBUG: "True"
+          DJANGO_SECRET_KEY: "ci-test-secret-key"
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+
+      - name: Run ruff lint
+        run: ruff check backend
+
+      - name: Run pytest suite
+        working-directory: backend
+        env:
+          DJANGO_DEBUG: "True"
+          DJANGO_SECRET_KEY: "ci-test-secret-key"
+        run: pytest apps/suppfe/tests/ -q
+
+      - name: Check frontend JS syntax
+        run: node --check frontend/src/app.js

@@ -1,0 +1,69 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: suppfe_db_prod
+    restart: always
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-suppfe_db}
+      POSTGRES_USER: ${POSTGRES_USER:-suppfe}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - suppfe_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-suppfe} -d ${POSTGRES_DB:-suppfe_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: suppfe_backend_prod
+    restart: always
+    env_file:
+      - .env
+    environment:
+      DJANGO_DEBUG: "False"
+      POSTGRES_HOST: db
+    volumes:
+      - deliverables_data:/app/media/deliverables
+      - branding_data:/app/media/branding
+    networks:
+      - suppfe_net
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/api/v1/health/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: suppfe_frontend_prod
+    restart: always
+    ports:
+      - "${FRONTEND_PORT:-80}:80"
+    networks:
+      - suppfe_net
+    depends_on:
+      backend:
+        condition: service_healthy
+
+networks:
+  suppfe_net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  deliverables_data:
+  branding_data:

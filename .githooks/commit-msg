@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+COMMIT_MSG_FILE="$1"
+
+# Interdit tout Co-Authored-By mentionnant Claude ou un autre agent IA
+if grep -iE '^[[:space:]]*Co-Authored-By:.*(claude|anthropic|gemini|openai|chatgpt|copilot|cursor|windsurf|aider|agent|bot|noreply@anthropic\.com)' "$COMMIT_MSG_FILE"; then
+  echo "ERREUR : Commit bloqué par la règle métier (agent.md)." >&2
+  echo "Les mentions 'Co-Authored-By' pour Claude ou tout autre agent IA sont strictement interdites." >&2
+  exit 1
+fi
