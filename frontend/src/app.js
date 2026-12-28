@@ -1006,12 +1006,12 @@ document.addEventListener("DOMContentLoaded", () => {
     async () => {
       document.getElementById("proj-id").value = "";
       document.getElementById("project-form").reset();
-      document.getElementById("proj-modal-title").textContent = "Nouveau projet PFE";
-      document.getElementById("proj-submit-btn").textContent = "Créer le projet";
+      document.getElementById("proj-modal-title").textContent = "Nouveau dossier PFE";
+      document.getElementById("proj-submit-btn").textContent = "Créer le dossier";
       const topics = (state.dashboard?.topics || []).filter((t) => t.status === "PUBLISHED");
       document.getElementById("proj-topic").innerHTML =
         `<option value="">— Choisir un sujet —</option>` +
-        topics.map((t) => `<option value="${Number(t.id)}">${escapeHtml(t.title)}</option>`).join("");
+        topics.map((t) => `<option value="${Number(t.id)}" data-title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</option>`).join("");
       let supervisors = [];
       try {
         supervisors = await apiFetch("/supervisors/");
@@ -1181,6 +1181,15 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   bindPreview("set-logo-file", "preview-logo", "preview-logo-empty");
   bindPreview("set-favicon-file", "preview-favicon", "preview-favicon-empty");
+
+  // Pré-remplissage automatique du titre du dossier PFE lors de la sélection d'un sujet
+  document.getElementById("proj-topic")?.addEventListener("change", (e) => {
+    const selected = e.target.selectedOptions?.[0];
+    const topicTitle = selected?.dataset?.title;
+    if (topicTitle) {
+      document.getElementById("proj-title").value = topicTitle;
+    }
+  });
 
   document.getElementById("project-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
