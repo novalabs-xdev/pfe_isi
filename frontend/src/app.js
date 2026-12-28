@@ -544,29 +544,36 @@ async function loadProjectDetail(projectId) {
       }
     `;
 
+    const memberNames = (project.members || []).map((m) => m.student_name);
+    const chatScope = project.advisor_name
+      ? `Participants : ${memberNames.join(", ")}${memberNames.length ? " · " : ""}Encadreur : ${project.advisor_name}`
+      : `Participants : ${memberNames.join(", ") || "Membres du groupe"} · Encadreur en attente de validation`;
+
     const messagesHtml = isParticipant
       ? `
         <h3>Messagerie du projet (${messages.length})</h3>
+        <p class="muted" style="margin-bottom: 10px;">${escapeHtml(chatScope)}</p>
         <div class="list">
           ${
             messages.length
               ? messages
-                  .map(
-                    (m) => `
+                  .map((m) => {
+                    const dt = m.created_at ? new Date(m.created_at).toLocaleString("fr-FR") : "";
+                    return `
                 <div class="item">
                   <div class="item-head">
                     <strong>${escapeHtml(m.sender_name)}</strong>
-                    <span class="badge">${escapeHtml(m.sender_role)}</span>
+                    <span class="badge">${escapeHtml(m.sender_role)}${dt ? ` · ${escapeHtml(dt)}` : ""}</span>
                   </div>
                   <div>${escapeHtml(m.body)}</div>
-                </div>`
-                  )
+                </div>`;
+                  })
                   .join("")
               : `<p class="muted">Aucun message dans ce projet.</p>`
           }
         </div>
         <form id="message-form" class="form-stack" style="margin-top: 12px;">
-          <textarea id="msg-body" rows="2" placeholder="Écrire un message aux membres du projet..." required></textarea>
+          <textarea id="msg-body" rows="2" placeholder="Écrire aux membres du projet${project.advisor_name ? " et à l'encadreur" : ""}..." required></textarea>
           <button class="btn btn-sm" type="submit">Envoyer</button>
         </form>
       `
