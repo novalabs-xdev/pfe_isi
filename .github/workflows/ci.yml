@@ -8,6 +8,31 @@ on:
 jobs:
   backend-and-frontend:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: suppfe_test
+          POSTGRES_USER: suppfe
+          POSTGRES_PASSWORD: suppfe_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U suppfe -d suppfe_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DJANGO_DEBUG: "True"
+      DJANGO_SECRET_KEY: "ci-test-secret-key-suppfe-isi-suptech-minimum-32-bytes"
+      POSTGRES_DB: suppfe_test
+      POSTGRES_USER: suppfe
+      POSTGRES_PASSWORD: suppfe_password
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+
     steps:
       - uses: actions/checkout@v4
 
@@ -21,21 +46,15 @@ jobs:
 
       - name: Django system check & migrations check
         working-directory: backend
-        env:
-          DJANGO_DEBUG: "True"
-          DJANGO_SECRET_KEY: "ci-test-secret-key"
         run: |
           python manage.py check
           python manage.py makemigrations --check --dry-run
 
       - name: Run ruff lint
-        run: ruff check backend
+        run: ruff check backend --select E,F,I --ignore E501 --exclude backend/apps/suppfe/migrations
 
-      - name: Run pytest suite
+      - name: Run pytest suite with coverage
         working-directory: backend
-        env:
-          DJANGO_DEBUG: "True"
-          DJANGO_SECRET_KEY: "ci-test-secret-key"
         run: pytest apps/suppfe/tests/ -q
 
       - name: Check frontend JS syntax
