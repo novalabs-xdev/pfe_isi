@@ -742,8 +742,8 @@ function renderSupervision(items) {
           <tr>
             <td data-label="Projet"><strong>${escapeHtml(r.project_title)}</strong></td>
             <td data-label="Encadreur">${escapeHtml(r.advisor_name)}</td>
-            <td data-label="Statut"><span class="badge">${escapeHtml(r.status)}</span></td>
-            <td data-label="Note" class="muted">${escapeHtml(r.decision_note || "—")}</td>
+            <td data-label="Statut"><span class="badge ${r.status === "REJECTED" ? "err" : r.status === "LOCKED" ? "ok" : ""}">${escapeHtml(r.status)}</span></td>
+            <td data-label="Note" class="muted">${escapeHtml(r.decision_note || (r.status === "REJECTED" ? "Demande refusée — votre dossier est conservé, vous pouvez choisir un autre encadreur." : "—"))}</td>
             <td data-label="Actions">
               ${
                 r.status === "PENDING" && (state.user.role === "ADMIN" || r.advisor === state.user.id)
@@ -996,15 +996,26 @@ document.addEventListener("DOMContentLoaded", () => {
     "open-project-modal",
     "close-project-modal",
     "cancel-project-modal",
-    () => {
+    async () => {
       document.getElementById("proj-id").value = "";
       document.getElementById("project-form").reset();
       document.getElementById("proj-modal-title").textContent = "Nouveau projet PFE";
       document.getElementById("proj-submit-btn").textContent = "Créer le projet";
       const topics = (state.dashboard?.topics || []).filter((t) => t.status === "PUBLISHED");
       document.getElementById("proj-topic").innerHTML =
-        `<option value="">— Aucun sujet lié —</option>` +
+        `<option value="">— Choisir un sujet —</option>` +
         topics.map((t) => `<option value="${Number(t.id)}">${escapeHtml(t.title)}</option>`).join("");
+      let supervisors = [];
+      try {
+        supervisors = await apiFetch("/supervisors/");
+      } catch {
+        supervisors = [];
+      }
+      document.getElementById("proj-advisor").innerHTML =
+        `<option value="">— Choisir un encadreur plus tard —</option>` +
+        supervisors
+          .map((u) => `<option value="${Number(u.id)}">${escapeHtml(u.full_name)} (${escapeHtml(u.specialty)})</option>`)
+          .join("");
     }
   );
   const topicModalCtrl = bindModal(
@@ -1168,6 +1179,7 @@ document.addEventListener("DOMContentLoaded", () => {
     e.preventDefault();
     const projId = document.getElementById("proj-id").value;
     const topicVal = document.getElementById("proj-topic").value;
+    const advisorVal = document.getElementById("proj-advisor")?.value;
     const payload = {
       title: document.getElementById("proj-title").value,
       description: document.getElementById("proj-desc").value,
@@ -1178,8 +1190,16 @@ document.addEventListener("DOMContentLoaded", () => {
         await apiFetch(`/projects/${projId}/`, { method: "PATCH", body: JSON.stringify(payload) });
         showAlert("Projet mis à jour.");
       } else {
-        await apiFetch("/projects/", { method: "POST", body: JSON.stringify(payload) });
-        showAlert("Projet créé avec succès.");
+        const created = await apiFetch("/projects/", { method: "POST", body: JSON.stringify(payload) });
+        if (advisorVal) {
+          await apiFetch("/supervision-requests/", {
+            method: "POST",
+            body: JSON.stringify({ project: created.id, advisor: Number(advisorVal) }),
+          });
+          showAlert("Projet créé et demande d'encadrement envoyée à l'encadreur.");
+        } else {
+          showAlert("Projet créé avec succès.");
+        }
       }
       document.getElementById("project-form").reset();
       projectModalCtrl.close();
