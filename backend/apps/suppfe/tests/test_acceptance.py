@@ -300,3 +300,30 @@ def test_admin_can_create_student_and_export_defense_pv():
     assert pv_resp.status_code == 200
     assert b"PROCES-VERBAL DE SOUTENANCE" in pv_resp.content
     assert b"Projet PV" in pv_resp.content
+
+
+@pytest.mark.django_db
+def test_project_member_limit_and_group_messaging():
+    adv = User.objects.create_user(email="m_adv@test.edu", password="StrongPassword123!", full_name="Adv", role=UserRole.STAFF)
+    s1 = User.objects.create_user(email="m_s1@test.edu", password="StrongPassword123!", full_name="S1", role=UserRole.STUDENT)
+    s2 = User.objects.create_user(email="m_s2@test.edu", password="StrongPassword123!", full_name="S2", role=UserRole.STUDENT)
+    s3 = User.objects.create_user(email="m_s3@test.edu", password="StrongPassword123!", full_name="S3", role=UserRole.STUDENT)
+    topic = Topic.objects.create(author=adv, title="Sujet Max 2", description="Desc", status=TopicStatus.PUBLISHED, max_students=2)
+    project = Project.objects.create(title="Projet Binôme", topic=topic, advisor=adv, status=ProjectStatus.EN_COURS)
+    ProjectMember.objects.create(project=project, student=s1)
+
+    client = APIClient()
+    client.force_authenticate(user=adv)
+    # 2e étudiant autorisé
+    assert client.post(f"/api/v1/projects/{project.id}/members/", {"student": s2.id}, format="json").status_code == 201
+    # 3e étudiant refusé (max_students=2 atteint)
+    assert client.post(f"/api/v1/projects/{project.id}/members/", {"student": s3.id}, format="json").status_code == 400
+
+    # Communication entre coéquipiers et encadreur sur le même projet
+    client.force_authenticate(user=s1)
+    assert client.post(f"/api/v1/projects/{project.id}/messages/", {"body": "Salut coéquipier"}, format="json").status_code == 201
+    client.force_authenticate(user=s2)
+    assert len(client.get(f"/api/v1/projects/{project.id}/messages/").data) == 1
+    assert client.post(f"/api/v1/projects/{project.id}/messages/", {"body": "Bien reçu !"}, format="json").status_code == 201
+    client.force_authenticate(user=adv)
+    assert len(client.get(f"/api/v1/projects/{project.id}/messages/").data) == 2

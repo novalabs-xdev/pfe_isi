@@ -27,6 +27,7 @@ from apps.suppfe.persistence.models import (
     Deliverable,
     Evaluation,
     Project,
+    ProjectMember,
     SupervisionRequest,
     User,
 )
@@ -114,6 +115,25 @@ def reject_supervision_request(
     req.decided_at = timezone.now()
     req.save(update_fields=["status", "decision_note", "decided_at"])
     return req
+
+
+@transaction.atomic
+def add_project_member(
+    project: Project, student: User, role_in_group: str = "Membre"
+) -> ProjectMember:
+    project = Project.objects.select_for_update(of=("self",)).select_related("topic").get(pk=project.pk)
+    existing = ProjectMember.objects.filter(project=project, student=student).first()
+    if existing:
+        return existing
+    if project.topic is not None:
+        current_count = project.members.count()
+        if current_count >= project.topic.max_students:
+            raise DomainRuleViolation(
+                f"Le nombre maximum d'étudiants ({project.topic.max_students}) pour ce sujet est atteint."
+            )
+    return ProjectMember.objects.create(
+        project=project, student=student, role_in_group=role_in_group
+    )
 
 
 @transaction.atomic

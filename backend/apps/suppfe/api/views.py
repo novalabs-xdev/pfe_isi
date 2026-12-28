@@ -54,6 +54,7 @@ from apps.suppfe.services.dashboard_facade import DashboardFacade
 from apps.suppfe.services.factories import UserFactory
 from apps.suppfe.services.use_cases import (
     accept_supervision_request,
+    add_project_member,
     delete_defense,
     delete_project_deliverables_files,
     reject_supervision_request,
@@ -194,9 +195,10 @@ class ProjectViewSet(viewsets.ModelViewSet):
         student_id = request.data.get("student")
         role_in_group = request.data.get("role_in_group", "Membre")
         student = get_object_or_404(User, pk=student_id, role=UserRole.STUDENT, is_active=True)
-        member, _ = ProjectMember.objects.get_or_create(
-            project=project, student=student, defaults={"role_in_group": role_in_group}
-        )
+        try:
+            member = add_project_member(project, student, role_in_group=role_in_group)
+        except DomainRuleViolation as exc:
+            raise ValidationError({"detail": str(exc)}) from exc
         return Response(ProjectMemberSerializer(member).data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"], url_path="transition")
