@@ -329,6 +329,7 @@ async function loadSession() {
     const canBeJuror = Boolean(state.user.staff_profile?.can_be_juror);
 
     document.getElementById("open-project-modal").classList.toggle("hidden", !(isAdmin || isStudent));
+    document.getElementById("open-supervision-modal").classList.toggle("hidden", !(isAdmin || isStudent));
     document.getElementById("open-topic-modal").classList.toggle("hidden", !isStaffOrAdmin);
     document.getElementById("nav-staff").classList.toggle("hidden", !isStaffOrAdmin);
     document.getElementById("nav-students").classList.toggle("hidden", !isStaffOrAdmin);
